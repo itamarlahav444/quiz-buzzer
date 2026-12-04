@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0b0f19" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <title>באזר - שחקן</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;700;900&display=swap" rel="stylesheet" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E%3Ctext y=%22.9em%22 font-size=%2290%22%3E🔔%3C/text%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="style.css" />
+  <style>
+    html, body {
+      height: 100%;
+      overflow: hidden;
+      overscroll-behavior: none;          /* no pull-to-refresh */
+      touch-action: manipulation;         /* no double-tap zoom */
+      -webkit-user-select: none; user-select: none;
+      -webkit-tap-highlight-color: transparent;
+      -webkit-touch-callout: none;
+    }
+    body { position: fixed; inset: 0; font-size: 18px; }
+
+    /* Join */
+    .join { height: 100%; display: flex; flex-direction: column; justify-content: center; gap: 18px; padding: 28px; max-width: 440px; margin: 0 auto; }
+    .join h1 { font-size: 2.4em; margin: 0 0 6px; text-align: center; font-weight: 900; }
+    .join label { font-weight: 700; display: block; margin-bottom: 6px; }
+    .join input { font-size: 1.25em; -webkit-user-select: text; user-select: text; }
+    #codeInput { direction: ltr; text-align: center; letter-spacing: 0.4em; font-weight: 900; font-size: 1.8em; }
+    .join .go { background: var(--green); font-size: 1.35em; padding: 0.8em; margin-top: 6px; }
+    .join .go:disabled { opacity: 0.5; }
+    .err { color: #fca5a5; font-weight: 700; min-height: 1.4em; text-align: center; margin: 0; }
+
+    /* Buzzer */
+    .play { height: 100%; display: flex; flex-direction: column; padding: max(14px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom)); gap: 12px; }
+    .topbar { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+    .me { font-weight: 900; font-size: 1.3em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .leave { background: transparent; border: 1px solid var(--line); color: var(--muted); padding: 6px 12px; font-size: 0.85em; }
+    .roomstatus { text-align: center; font-weight: 700; font-size: 1.15em; padding: 10px; border-radius: 12px; background: var(--panel); }
+    .roomstatus.open { color: var(--green); }
+    .roomstatus.locked { color: var(--red); }
+    .roomstatus.buzzed { color: var(--gold); }
+
+    .buzz-wrap { flex: 1; display: flex; align-items: center; justify-content: center; min-height: 0; }
+    #buzz {
+      width: min(86vw, 62vh); aspect-ratio: 1; border-radius: 50%;
+      font-size: clamp(48px, 16vw, 110px); font-weight: 900; color: #fff;
+      background: radial-gradient(circle at 35% 30%, #ff7a7a, var(--red) 45%, var(--red-dark) 100%);
+      box-shadow: 0 14px 0 #7f1d1d, 0 20px 50px rgba(239,68,68,0.45), inset 0 -10px 30px rgba(0,0,0,0.25);
+      touch-action: none;
+      transition: transform 0.05s, box-shadow 0.05s, background 0.15s;
+      padding: 0;
+    }
+    #buzz.down { transform: translateY(10px) scale(0.98); box-shadow: 0 4px 0 #7f1d1d, 0 8px 20px rgba(239,68,68,0.4); }
+    #buzz.sent { background: radial-gradient(circle at 35% 30%, #93c5fd, var(--blue) 50%, #1e40af); box-shadow: 0 6px 0 #1e3a8a; transform: translateY(8px); }
+    #buzz.first { background: radial-gradient(circle at 35% 30%, #86efac, var(--green) 50%, var(--green-dark)); box-shadow: 0 6px 0 #14532d, 0 0 60px rgba(34,197,94,0.6); transform: translateY(8px); }
+    #buzz.later { background: radial-gradient(circle at 35% 30%, #fcd34d, var(--amber) 50%, #b45309); box-shadow: 0 6px 0 #78350f; transform: translateY(8px); }
+    #buzz.disabled { background: radial-gradient(circle at 35% 30%, #6b7280, #374151 60%, #1f2937); box-shadow: 0 6px 0 #111827; color: #9ca3af; transform: translateY(8px); }
+    #buzz:hover { filter: none; }
+
+    .result { text-align: center; font-weight: 900; font-size: 1.7em; min-height: 2.6em; display: flex; align-items: center; justify-content: center; line-height: 1.2; }
+    .result.first { color: var(--green); }
+    .result.later { color: var(--amber); }
+    
+    .kickedbox { height: 100%; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 18px; padding: 24px; text-align: center; }
+    .conn { position: fixed; top: 8px; left: 50%; transform: translateX(-50%); z-index: 40; background: var(--red-dark); white-space: nowrap; }
+  </style>
+</head>
+<body>
+  <div id="conn" class="pill conn hidden">מתחבר מחדש...</div>
+
+  <form id="joinScreen" class="join hidden" autocomplete="off">
+    <h1>🔔 באזר</h1>
+    <div>
+      <label for="codeInput">קוד חדר</label>
+      <input id="codeInput" inputmode="numeric" pattern="[0-9]*" maxlength="4" placeholder="0000" required />
+    </div>
+    <div>
+      <label for="nameInput">השם שלך</label>
+      <input id="nameInput" maxlength="24" placeholder="איך יקראו לך על המסך?" required />
+    </div>
+    <p id="joinErr" class="err"></p>
+    <button id="joinBtn" class="go" type="submit">הצטרפות למשחק</button>
+    <p class="muted" style="text-align:center;margin:8px 0 0;font-size:0.9em">מנחים? <a href="host.html" style="color:var(--gold)">פתחו את מסך המנחה</a></p>
+  </form>
+
+  <section id="playScreen" class="play hidden">
+    <div class="topbar">
+      <span id="me" class="me"></span>
+      <span class="pill" style="font-size:0.85em">חדר <span id="roomCode" style="direction:ltr"></span></span>
+      <button id="leaveBtn" class="leave">יציאה</button>
+    </div>
+    <div id="roomStatus" class="roomstatus">מתחבר...</div>
+    <div class="buzz-wrap">
+      <button id="buzz" aria-label="לחץ">לחץ!</button>
+    </div>
+    <div id="result" class="result"></div>
+  </section>
+
+  <section id="kickedScreen" class="kickedbox hidden">
+    <h1>הוצאת מהחדר</h1>
+    <p class="muted">המנחה הוציא אותך מהמשחק.</p>
+    <button id="backBtn" class="go" style="background:var(--blue)">חזרה למסך ההצטרפות</button>
+  </section>
+
+  <script src="vendor/mqtt.min.js"></script>
+  <script src="vendor/qrcode.js"></script>
+  <script src="net.js"></script>
+  <script src="player.js"></script>
+</body>
+</html>

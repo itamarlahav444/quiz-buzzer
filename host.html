@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>באזר - מסך מנחה</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;700;900&display=swap" rel="stylesheet" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E%3Ctext y=%22.9em%22 font-size=%2290%22%3E🔔%3C/text%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="style.css" />
+  <style>
+    body { font-size: clamp(16px, 1.25vw, 22px); }
+    .app { display: grid; grid-template-columns: minmax(280px, 26%) 1fr; gap: 24px; padding: 24px; min-height: 100vh; }
+    .side, .stage { background: var(--panel); border-radius: var(--radius); padding: 24px; }
+    .side { display: flex; flex-direction: column; gap: 18px; }
+    .code-label { color: var(--muted); font-weight: 700; margin: 0; }
+    .code { font-size: clamp(56px, 6vw, 110px); font-weight: 900; letter-spacing: 0.12em; line-height: 1; direction: ltr; text-align: center; color: var(--gold); }
+    .qr { background: #fff; border-radius: 14px; padding: 10px; width: 100%; max-width: 260px; margin: 0 auto; aspect-ratio: 1; }
+    .qr img { width: 100%; height: 100%; display: block; }
+    .link { direction: ltr; text-align: center; font-weight: 700; word-break: break-all; color: var(--muted); }
+    .players-head { display: flex; justify-content: space-between; align-items: center; }
+    .players-head h2 { margin: 0; font-size: 1.2em; }
+    .players { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 8px; overflow-y: auto; max-height: 40vh; }
+    .players li { display: flex; align-items: center; gap: 10px; background: var(--panel-2); padding: 10px 14px; border-radius: 12px; font-weight: 700; }
+    .players li .name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .players li.off .name { color: var(--muted); }
+    .kick { background: transparent; color: var(--muted); padding: 4px 10px; font-size: 0.9em; border: 1px solid var(--line); }
+    .kick:hover { background: var(--red-dark); color: #fff; }
+    .empty { color: var(--muted); text-align: center; padding: 16px 0; }
+
+    .stage { display: flex; flex-direction: column; gap: 24px; position: relative; overflow: hidden; }
+    .controls { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
+    .controls .spacer { flex: 1; }
+    .btn-reset { background: var(--blue); font-size: 1.15em; }
+    .btn-lock.locked { background: var(--red); }
+    .kbd { font-size: 0.75em; opacity: 0.8; border: 1px solid rgba(255,255,255,0.4); border-radius: 6px; padding: 0 6px; margin-inline-start: 6px; }
+    .round { color: var(--muted); font-weight: 700; }
+
+    .status { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; border-radius: var(--radius); border: 4px solid var(--line); padding: 32px; transition: background 0.2s, border-color 0.2s; }
+    .status h1 { font-size: clamp(40px, 5vw, 96px); margin: 0; font-weight: 900; }
+    .status p { font-size: 1.4em; margin: 12px 0 0; }
+    .status.open { border-color: var(--green); background: rgba(34,197,94,0.08); }
+    .status.open h1 { color: var(--green); }
+    .status.locked { border-color: var(--red); background: rgba(239,68,68,0.08); }
+    .status.locked h1 { color: var(--red); }
+    .pulse { animation: pulse 1.6s ease-in-out infinite; }
+    @keyframes pulse { 50% { opacity: 0.55; } }
+
+    /* Winner banner */
+    .winner { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 24px; }
+    .banner {
+      width: 100%; text-align: center; border-radius: var(--radius); padding: 28px 24px 34px;
+      background: radial-gradient(circle at 50% 0%, #fde047 0%, #f59e0b 55%, #b45309 100%);
+      color: #1a1200; box-shadow: 0 0 0 6px rgba(250,204,21,0.25), 0 20px 80px rgba(250,204,21,0.35);
+      animation: pop 0.45s cubic-bezier(.2,1.6,.4,1);
+    }
+    .banner .place { font-size: 1.6em; font-weight: 900; margin: 0; }
+    .banner .wname { font-size: clamp(64px, 9vw, 180px); font-weight: 900; line-height: 1.05; margin: 8px 0 0; word-break: break-word; }
+    @keyframes pop { from { transform: scale(0.6); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+    .rest { list-style: none; padding: 0; margin: 0; width: 100%; max-width: 1000px; display: flex; flex-direction: column; gap: 10px; }
+    .rest li { display: flex; align-items: center; gap: 16px; background: var(--panel-2); border-radius: 14px; padding: 14px 20px; font-size: 1.5em; font-weight: 700; animation: slide 0.25s ease-out; }
+    .rest .rank { color: var(--muted); min-width: 2.2em; }
+    .rest .rname { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .rest .delta { color: var(--amber); white-space: nowrap; }
+    @keyframes slide { from { transform: translateY(10px); opacity: 0; } }
+    .flash { position: absolute; inset: 0; background: #fde047; opacity: 0; pointer-events: none; }
+    .flash.go { animation: flash 0.6s ease-out; }
+    @keyframes flash { 0% { opacity: 0.7; } 100% { opacity: 0; } }
+
+    /* Start screen */
+    .start { min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 28px; text-align: center; padding: 24px; }
+    .start h1 { font-size: clamp(48px, 7vw, 120px); margin: 0; font-weight: 900; }
+    .start .btn-create { background: var(--green); font-size: 1.6em; padding: 0.7em 1.8em; }
+    .conn { position: fixed; top: 10px; left: 50%; transform: translateX(-50%); z-index: 40; background: var(--red-dark); }
+
+    @media (max-width: 900px) { .app { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <div id="conn" class="pill conn hidden">מתחבר מחדש לשרת...</div>
+
+  <section id="startScreen" class="start">
+    <h1>🔔 באזר חידון</h1>
+    <p class="muted">צרו חדר, הקרינו את המסך, והשחקנים מצטרפים מהטלפון.</p>
+    <button id="createBtn" class="btn-create">יצירת חדר חדש</button>
+  </section>
+
+  <main id="hostScreen" class="app hidden">
+    <aside class="side">
+      <div>
+        <p class="code-label">קוד חדר</p>
+        <div id="code" class="code">----</div>
+      </div>
+      <div class="qr"><img id="qr" alt="קוד QR להצטרפות" /></div>
+      <div id="joinLink" class="link"></div>
+      <div class="players-head">
+        <h2>שחקנים מחוברים</h2>
+        <span id="playerCount" class="pill">0</span>
+      </div>
+      <ul id="players" class="players"></ul>
+    </aside>
+
+    <section class="stage">
+      <div class="controls">
+        <button id="resetBtn" class="btn-reset">איפוס באזר<span class="kbd">רווח</span></button>
+        <button id="lockBtn" class="btn-lock">נעילת באזר</button>
+        <button id="soundBtn">🔊 צליל פועל</button>
+        <span class="spacer"></span>
+        <span id="round" class="round"></span>
+      </div>
+
+      <div id="statusBox" class="status open">
+        <h1 id="statusTitle" class="pulse">הבאזר פתוח - מחכה ללחיצה...</h1>
+        <p id="statusSub" class="muted"></p>
+      </div>
+
+      <div id="winnerBox" class="winner hidden">
+        <div class="banner">
+          <p class="place">🏆 מקום ראשון!</p>
+          <p id="winnerName" class="wname"></p>
+        </div>
+        <ol id="rest" class="rest"></ol>
+      </div>
+      <div id="flash" class="flash"></div>
+    </section>
+  </main>
+
+  <script src="vendor/mqtt.min.js"></script>
+  <script src="vendor/qrcode.js"></script>
+  <script src="net.js"></script>
+  <script src="host.js"></script>
+</body>
+</html>
