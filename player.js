@@ -3,8 +3,6 @@
   const STORE = 'buzzer.player';
   const params = new URLSearchParams(location.search);
 
-  if (params.get('b')) sessionStorage.setItem('buzzer.b', params.get('b'));
-
   let playerId = sessionStorage.getItem('buzzer.pid') || Net.newId();
   sessionStorage.setItem('buzzer.pid', playerId);
 
@@ -77,7 +75,7 @@
     client.on('offline', () => $('conn').classList.remove('hidden'));
     client.on('reconnect', () => $('conn').classList.remove('hidden'));
     hbTimer = setInterval(() => {
-      if (session && client?.connected) client.publish(T.up, JSON.stringify({ type: 'hb', id: playerId }), { qos: 0 });
+      if (session && client?.connected) Net.send(client, T.up, { type: 'hb', id: playerId }, { qos: 0 });
     }, 4000);
   }
 
@@ -180,7 +178,7 @@
     e.preventDefault();
     if (!canPress()) { vibrate(20); return; }
     pressedRound = state.round;
-    client.publish(T.up, JSON.stringify({ type: 'buzz', id: playerId, round: state.round }), { qos: 1 }); // sent first
+    Net.send(client, T.up, { type: 'buzz', id: playerId, round: state.round }); // sent first
     vibrate(80);
     btn.className = 'sent';
     btn.textContent = '✓';

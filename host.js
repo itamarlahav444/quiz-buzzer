@@ -6,8 +6,7 @@
   let room = null;   // the authoritative room state lives here, on the host screen
   let client = null;
   let T = null;
-  let brokerIdx = Net.brokerIndex();
-  let lastWinnerKey = null;
+    let lastWinnerKey = null;
   let soundOn = localStorage.getItem('buzzer.sound') !== 'off';
 
   // ---------- Sound (synthesised, no files needed) ----------
@@ -46,13 +45,12 @@
   function save() {
     if (!room) return;
     const { firstT, ...rest } = room;
-    sessionStorage.setItem(STORE, JSON.stringify({ ...rest, brokerIdx }));
+    sessionStorage.setItem(STORE, JSON.stringify(rest));
   }
   function load() {
     try {
       const r = JSON.parse(sessionStorage.getItem(STORE) || 'null');
       if (!r || !r.code) return null;
-      brokerIdx = r.brokerIdx || 0;
       // rebuild the monotonic reference for the current round
       r.firstT = r.firstWall ? performance.now() - (Date.now() - r.firstWall) : null;
       return r;
@@ -155,25 +153,11 @@
   }
 
   // ---------- Connection ----------
-  let connectTimer = null;
   function connect() {
     client?.end(true);
     T = Net.topics(room.code);
-    client = Net.connect({ index: brokerIdx });
-    let everConnected = false;
-    clearTimeout(connectTimer);
-    connectTimer = setTimeout(() => {
-      // broker unreachable: fall back to the next one
-      if (!everConnected && !new URLSearchParams(location.search).get('broker')) {
-        brokerIdx = (brokerIdx + 1) % Net.BROKERS.length;
-        showLink();
-        connect();
-      }
-    }, 9000);
-
+    client = Net.connect();
     client.on('connect', () => {
-      everConnected = true;
-      clearTimeout(connectTimer);
       $('conn').classList.add('hidden');
       client.subscribe(T.up, { qos: 1 });
       publish();
@@ -187,7 +171,7 @@
   }
 
   function showLink() {
-    const p = Net.linkParams(brokerIdx);
+    const p = Net.linkParams();
     p.set('room', room.code);
     const base = location.href.replace(/[?#].*$/, '').replace(/host(\.html)?$/, '');
     const url = `${base}?${p.toString()}`;
